@@ -1,0 +1,11 @@
+{
+  "port": 8080,
+  "adb": "adb",
+  "pollMs": 3000,
+  "vapidSubject": "mailto:you@example.com",
+  "dataDir": "data",
+  "spaces": [
+    { "id": "space1", "name": "Riot #2", "serial": "space1:5555" },
+    { "id": "space2", "name": "Max", "serial": "space2:5555" }
+  ]
+}
