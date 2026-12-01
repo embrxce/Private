@@ -75,6 +75,8 @@ foreach ($p in $targets) {
 }
 
 if ($Restore) {
+  & $adb -s $Serial shell settings put global package_verifier_enable 1 | Out-Null
+  & $adb -s $Serial shell settings put secure location_mode 3 | Out-Null
   & $adb -s $Serial shell wm size reset | Out-Null
   & $adb -s $Serial shell wm density reset | Out-Null
   Write-Host 'Готово: всё включено обратно.'
@@ -107,6 +109,7 @@ foreach ($s in $settings) { & $adb -s $Serial shell "settings put $s" | Out-Null
 & $adb -s $Serial shell am kill-all | Out-Null
 & $adb -s $Serial shell 'echo 3 > /proc/sys/vm/drop_caches' 2>$null | Out-Null
 
-$mem = & $adb -s $Serial shell 'grep -E "MemTotal|MemAvailable" /proc/meminfo'
+# Фильтруем в PowerShell: 5.1 портит кавычки в аргументах adb.
+$mem = & $adb -s $Serial shell cat /proc/meminfo | Select-String -Pattern '^(MemTotal|MemAvailable):'
 Write-Host "Выключено приложений: $($targets.Count)"
-Write-Host ($mem -join '  |  ')
+Write-Host (($mem | ForEach-Object { $_.Line -replace '\s+', ' ' }) -join '  /  ')

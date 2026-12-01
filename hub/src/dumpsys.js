@@ -11,6 +11,8 @@ export const DEFAULT_IGNORED_PACKAGES = new Set([
   'com.android.systemui',
   'com.android.shell',
   'com.android.providers.downloads',
+  // Play Store's own messages (Play Protect, app updates) are noise for the phone.
+  'com.android.vending',
 ]);
 
 const RECORD_RE = /^\s*NotificationRecord\(0x[0-9a-f]+:\s*pkg=(\S+)\s+user=UserHandle\{(-?\d+)\}\s+id=(-?\d+)\s+tag=(\S+)\s+.*?key=(\S+?)(?::\s+Notification\(|\s|$)/i;
