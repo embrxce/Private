@@ -16,6 +16,10 @@ export function loadConfig(file = process.env.SILO_CONFIG || 'silo.config.json')
     vapidSubject: raw.vapidSubject || 'mailto:silo@localhost',
     dataDir: resolve(base, raw.dataDir || 'data'),
     spaces: raw.spaces || [],
+    // Optional override of packages whose notifications are not forwarded.
+    // For an end-to-end test, drop "com.android.shell" and post one with
+    // `adb shell cmd notification post -t "Title" test "Text"`.
+    ignorePackages: Array.isArray(raw.ignorePackages) ? new Set(raw.ignorePackages) : undefined,
   };
   if (!cfg.token || cfg.token.length < 12) {
     throw new Error('Set a token of at least 12 characters (SILO_TOKEN env or "token" in the config).');

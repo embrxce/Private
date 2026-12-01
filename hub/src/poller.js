@@ -1,13 +1,13 @@
 // Polls each space for notifications and reports the ones that are new.
-import { parseNotifications, isUserFacing, fingerprint } from './dumpsys.js';
+import { parseNotifications, isUserFacing, fingerprint, DEFAULT_IGNORED_PACKAGES } from './dumpsys.js';
 
 export class Poller {
   /**
    * @param {{adb: import('./adb.js').Adb, spaces: Array<{id:string,name:string,serial:string}>,
    *   intervalMs?: number, onNotification: (space, n) => void|Promise<void>, log?: Console}} opts
    */
-  constructor({ adb, spaces, intervalMs = 3000, onNotification, log = console }) {
-    Object.assign(this, { adb, spaces, intervalMs, onNotification, log });
+  constructor({ adb, spaces, intervalMs = 3000, onNotification, log = console, ignorePackages = DEFAULT_IGNORED_PACKAGES }) {
+    Object.assign(this, { adb, spaces, intervalMs, onNotification, log, ignorePackages });
     /** @type {Map<string, {seen:Set<string>, primed:boolean, online:boolean, error:string|null}>} */
     this.state = new Map(spaces.map((s) => [s.id, { seen: new Set(), primed: false, online: false, error: null }]));
     this.timer = null;
@@ -51,7 +51,7 @@ export class Poller {
     st.online = true;
     st.error = null;
 
-    const current = parseNotifications(raw).filter(isUserFacing);
+    const current = parseNotifications(raw).filter((n) => isUserFacing(n, this.ignorePackages));
     const fps = new Set(current.map(fingerprint));
     const fresh = st.primed ? current.filter((n) => !st.seen.has(fingerprint(n))) : [];
     // The first successful poll only records what is already in the shade,

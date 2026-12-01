@@ -44,3 +44,21 @@ test('adb failure marks space offline without throwing', async () => {
   await p.pollAll();
   assert.equal(p.status('s1').online, true);
 });
+
+test('ignorePackages override lets shell test notifications through', async () => {
+  const shell = (id) => `    NotificationRecord(0x0${id}: pkg=com.android.shell user=UserHandle{0} id=${id} tag=test importance=3 key=0|com.android.shell|${id}|test|2000: Notification(channel=x pri=0 flags=0x10))
+      extras={
+        android.title=String (Title)
+        android.text=String (Text)
+      }`;
+  const outputs = [dump(), dump(shell(9))];
+  const run = async (ignorePackages) => {
+    const got = [];
+    const p = new Poller({ adb: fakeAdb(outputs), spaces: [{ id: 's', name: 'S', serial: 'x' }], onNotification: (s, n) => got.push(n.pkg), log: quiet, ignorePackages });
+    await p.pollAll();
+    await p.pollAll();
+    return got;
+  };
+  assert.deepEqual(await run(undefined), []);
+  assert.deepEqual(await run(new Set(['android'])), ['com.android.shell']);
+});

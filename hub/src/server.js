@@ -113,6 +113,7 @@ async function main() {
     adb,
     spaces: cfg.spaces,
     intervalMs: cfg.pollMs,
+    ignorePackages: cfg.ignorePackages,
     onNotification: async (space, n) => {
       const item = { space: space.id, spaceName: space.name, pkg: n.pkg, title: n.title, text: n.text, at: Date.now(), key: n.key };
       store.addNotification(item);

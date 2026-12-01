@@ -6,7 +6,7 @@ const FLAG_FOREGROUND_SERVICE = 0x40;
 const FLAG_GROUP_SUMMARY = 0x200;
 
 // Packages whose notifications are system noise, not something to forward.
-const IGNORED_PACKAGES = new Set([
+export const DEFAULT_IGNORED_PACKAGES = new Set([
   'android',
   'com.android.systemui',
   'com.android.shell',
@@ -97,8 +97,9 @@ export function parseNotifications(text) {
 }
 
 /** True for notifications worth forwarding to the phone. */
-export function isUserFacing(n) {
-  if (IGNORED_PACKAGES.has(n.pkg)) return false;
+export function isUserFacing(n, ignored) {
+  // Safe as a bare Array#filter callback, where the 2nd argument is an index.
+  if ((ignored instanceof Set ? ignored : DEFAULT_IGNORED_PACKAGES).has(n.pkg)) return false;
   if (n.flags & (FLAG_ONGOING_EVENT | FLAG_FOREGROUND_SERVICE | FLAG_GROUP_SUMMARY)) return false;
   return Boolean(n.title || n.text);
 }
