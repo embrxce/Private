@@ -24,11 +24,12 @@ export class Pusher {
     webpush.setVapidDetails(subject, keys.publicKey, keys.privateKey);
   }
 
-  async sendAll(payload) {
+  /** @param {(sub) => boolean} [filter] which subscriptions get it (e.g. users allowed to see a space) */
+  async sendAll(payload, filter = () => true) {
     const body = JSON.stringify(payload);
-    const subs = [...this.store.subscriptions];
+    const subs = this.store.subscriptions.filter(filter);
     if (!subs.length) {
-      this.log.warn('push skipped: no phone has turned on notifications in the Silo app yet');
+      this.log.warn('push skipped: no subscribed phone for this notification yet (press "Включить уведомления" in the app)');
       return;
     }
     await Promise.all(

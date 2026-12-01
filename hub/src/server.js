@@ -17,19 +17,24 @@ export function createApp({ cfg, adb, store, pusher, poller }) {
   app.use(express.json({ limit: '64kb' }));
   app.use(express.static(join(fileURLToPath(new URL('.', import.meta.url)), '..', 'public')));
 
-  const tokenHash = createHash('sha256').update(cfg.token).digest();
+  const sha = (v) => createHash('sha256').update(v).digest();
+  const users = cfg.users.map((u) => ({ ...u, hash: sha(u.token), allowed: new Set(u.spaces) }));
   const api = express.Router();
   api.use((req, res, next) => {
     const m = /^Bearer (.+)$/.exec(req.get('authorization') || '');
-    const given = createHash('sha256').update(m ? m[1] : '').digest();
-    if (!m || !timingSafeEqual(given, tokenHash)) return res.status(401).json({ error: 'unauthorized' });
+    const given = sha(m ? m[1] : '');
+    // Compare against every user so timing doesn't reveal which one matched.
+    let user = null;
+    for (const u of users) if (timingSafeEqual(given, u.hash)) user = u;
+    if (!m || !user) return res.status(401).json({ error: 'unauthorized' });
+    req.user = user;
     next();
   });
 
   const spaceById = new Map(cfg.spaces.map((s) => [s.id, s]));
   const withSpace = (handler) => async (req, res) => {
     const space = spaceById.get(req.params.id);
-    if (!space) return res.status(404).json({ error: 'no such space' });
+    if (!space || !req.user.allowed.has(space.id)) return res.status(404).json({ error: 'no such space' });
     try {
       await handler(space, req, res);
     } catch (e) {
@@ -43,17 +48,28 @@ export function createApp({ cfg, adb, store, pusher, poller }) {
   };
 
   api.get('/config', (req, res) => res.json({ vapidPublicKey: pusher.publicKey }));
+  api.get('/me', (req, res) => res.json({ name: req.user.name }));
   api.get('/spaces', (req, res) =>
-    res.json(cfg.spaces.map((s) => ({ id: s.id, name: s.name, ...(poller.status(s.id) || {}) }))),
+    res.json(
+      cfg.spaces
+        .filter((s) => req.user.allowed.has(s.id))
+        .map((s) => ({ id: s.id, name: s.name, ...(poller.status(s.id) || {}) })),
+    ),
   );
-  api.get('/notifications', (req, res) => res.json(store.notifications(req.query.space)));
+  api.get('/notifications', (req, res) =>
+    res.json(store.notifications(req.query.space).filter((n) => req.user.allowed.has(n.space))),
+  );
 
   api.post('/subscribe', (req, res) => {
     const sub = req.body?.subscription;
     if (!sub?.endpoint || !/^https:\/\//.test(sub.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth) {
       return res.status(400).json({ error: 'bad subscription' });
     }
-    store.addSubscription({ endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, String(req.body.label || '').slice(0, 60));
+    store.addSubscription(
+      { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } },
+      String(req.body.label || '').slice(0, 60),
+      req.user.name,
+    );
     res.json({ ok: true });
   });
   api.post('/unsubscribe', (req, res) => {
@@ -61,8 +77,9 @@ export function createApp({ cfg, adb, store, pusher, poller }) {
     res.json({ ok: true });
   });
   api.post('/test-push', async (req, res) => {
-    await pusher.sendAll({ title: 'Silo', body: 'Тестовое уведомление: всё работает', tag: 'silo-test', url: '/' });
-    res.json({ ok: true, devices: store.subscriptions.length });
+    const mine = (sub) => (sub.user || 'owner') === req.user.name;
+    await pusher.sendAll({ title: 'Silo', body: 'Тестовое уведомление: всё работает', tag: 'silo-test', url: '/' }, mine);
+    res.json({ ok: true, devices: store.subscriptions.filter(mine).length });
   });
 
   api.get('/spaces/:id/screen', withSpace(async (space, req, res) => {
@@ -109,6 +126,7 @@ async function main() {
   const adb = new Adb(cfg.adb);
   const store = new Store(join(cfg.dataDir, 'store.json'));
   const pusher = new Pusher({ keys: loadVapidKeys(join(cfg.dataDir, 'vapid.json')), subject: cfg.vapidSubject, store });
+  const allowedBy = new Map(cfg.users.map((u) => [u.name, new Set(u.spaces)]));
   const poller = new Poller({
     adb,
     spaces: cfg.spaces,
@@ -125,7 +143,7 @@ async function main() {
         url: `/#space=${encodeURIComponent(space.id)}`,
         space: space.id,
         pkg: n.pkg,
-      });
+      }, (sub) => allowedBy.get(sub.user || 'owner')?.has(space.id));
     },
   });
   const app = createApp({ cfg, adb, store, pusher, poller });

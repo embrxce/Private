@@ -2,10 +2,13 @@
   "port": 8080,
   "adb": "adb",
   "pollMs": 3000,
-  "token": "поменяй-на-длинный-пароль",
   "vapidSubject": "mailto:you@example.com",
   "spaces": [
     { "id": "silo1", "name": "Riot #2", "serial": "emulator-5554" },
-    { "id": "silo2", "name": "Riot #3", "serial": "emulator-5556" }
+    { "id": "silo2", "name": "Max", "serial": "emulator-5556" }
+  ],
+  "users": [
+    { "name": "said", "token": "длинный-пароль-для-себя", "spaces": "*" },
+    { "name": "girl", "token": "другой-длинный-пароль", "spaces": ["silo2"] }
   ]
 }

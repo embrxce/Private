@@ -21,9 +21,6 @@ export function loadConfig(file = process.env.SILO_CONFIG || 'silo.config.json')
     // `adb shell cmd notification post -t "Title" test "Text"`.
     ignorePackages: Array.isArray(raw.ignorePackages) ? new Set(raw.ignorePackages) : undefined,
   };
-  if (!cfg.token || cfg.token.length < 12) {
-    throw new Error('Set a token of at least 12 characters (SILO_TOKEN env or "token" in the config).');
-  }
   const ids = new Set();
   for (const s of cfg.spaces) {
     if (!ID_RE.test(s.id || '')) throw new Error(`Bad space id: ${JSON.stringify(s.id)}`);
@@ -31,6 +28,24 @@ export function loadConfig(file = process.env.SILO_CONFIG || 'silo.config.json')
     if (!s.serial) throw new Error(`Space ${s.id} needs an adb "serial" (e.g. emulator-5554)`);
     ids.add(s.id);
     s.name ||= s.id;
+  }
+
+  // People: each has their own password and sees only their spaces.
+  // The top-level "token" stays as an owner login with access to everything.
+  cfg.users = [];
+  if (cfg.token) cfg.users.push({ name: 'owner', token: cfg.token, spaces: [...ids] });
+  for (const u of raw.users || []) {
+    if (!ID_RE.test(u.name || '')) throw new Error(`Bad user name: ${JSON.stringify(u.name)}`);
+    const spaces = u.spaces === '*' ? [...ids] : u.spaces || [];
+    for (const id of spaces) if (!ids.has(id)) throw new Error(`User ${u.name}: unknown space ${id}`);
+    cfg.users.push({ name: u.name, token: u.token || '', spaces });
+  }
+  if (!cfg.users.length) throw new Error('Set "token" or add "users" to the config.');
+  const tokens = new Set();
+  for (const u of cfg.users) {
+    if (!u.token || u.token.length < 12) throw new Error(`User ${u.name}: token must be at least 12 characters.`);
+    if (tokens.has(u.token)) throw new Error(`User ${u.name}: token is used by another user.`);
+    tokens.add(u.token);
   }
   return cfg;
 }

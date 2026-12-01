@@ -25,9 +25,9 @@ export class Store {
     return this.data.subscriptions;
   }
 
-  addSubscription(sub, label = '') {
+  addSubscription(sub, label = '', user = 'owner') {
     this.data.subscriptions = this.data.subscriptions.filter((s) => s.endpoint !== sub.endpoint);
-    this.data.subscriptions.push({ ...sub, label, addedAt: Date.now() });
+    this.data.subscriptions.push({ ...sub, label, user, addedAt: Date.now() });
     this.save();
   }
 
