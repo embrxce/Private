@@ -40,9 +40,9 @@ export class Adb {
     return this.run(serial, ['shell', 'dumpsys', 'notification', '--noredact']);
   }
 
-  /** PNG screenshot as a Buffer. */
-  screencap(serial) {
-    return this.run(serial, ['exec-out', 'screencap', '-p'], { encoding: 'buffer', timeout: 10000 });
+  /** Raw RGBA screenshot (see frame.js), much faster than `screencap -p`. */
+  screencapRaw(serial) {
+    return this.run(serial, ['exec-out', 'screencap'], { encoding: 'buffer', timeout: 10000 });
   }
 
   tap(serial, x, y) {

@@ -98,6 +98,7 @@ $('spaces').addEventListener('click', (e) => {
 let current = null;
 let frameUrl = null;
 let screenLoop = 0;
+let device = { w: 0, h: 0 }; // real device pixels; the frame itself is downscaled
 
 async function renderSpace(id, openPkg) {
   show('space');
@@ -117,7 +118,9 @@ async function startScreen(loopId) {
   while (loopId === screenLoop && current) {
     if (document.hidden) { await sleep(1000); continue; }
     try {
-      const res = await api(`/spaces/${encodeURIComponent(current.id)}/screen`, { raw: true });
+      const w = Math.round(Math.min(window.innerWidth * (window.devicePixelRatio || 1), 720));
+      const res = await api(`/spaces/${encodeURIComponent(current.id)}/screen?w=${w}`, { raw: true });
+      device = { w: Number(res.headers.get('X-Device-Width')) || 0, h: Number(res.headers.get('X-Device-Height')) || 0 };
       const url = URL.createObjectURL(await res.blob());
       if (loopId !== screenLoop) { URL.revokeObjectURL(url); break; }
       $('screen').src = url;
@@ -128,7 +131,7 @@ async function startScreen(loopId) {
       $('screen-msg').textContent = `Экран недоступен: ${e.message}`;
       await sleep(2000);
     }
-    await sleep(400);
+    await sleep(120);
   }
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -139,8 +142,8 @@ const toDevice = (e) => {
   const img = $('screen');
   const r = img.getBoundingClientRect();
   return {
-    x: ((e.clientX - r.left) / r.width) * img.naturalWidth,
-    y: ((e.clientY - r.top) / r.height) * img.naturalHeight,
+    x: ((e.clientX - r.left) / r.width) * (device.w || img.naturalWidth),
+    y: ((e.clientY - r.top) / r.height) * (device.h || img.naturalHeight),
   };
 };
 $('screen').addEventListener('pointerdown', (e) => {

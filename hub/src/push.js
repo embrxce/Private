@@ -27,6 +27,10 @@ export class Pusher {
   async sendAll(payload) {
     const body = JSON.stringify(payload);
     const subs = [...this.store.subscriptions];
+    if (!subs.length) {
+      this.log.warn('push skipped: no phone has turned on notifications in the Silo app yet');
+      return;
+    }
     await Promise.all(
       subs.map(async (sub) => {
         try {
@@ -38,5 +42,6 @@ export class Pusher {
         }
       }),
     );
+    this.log.info(`push sent to ${subs.length} device(s): ${payload.title}`);
   }
 }

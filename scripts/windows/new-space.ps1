@@ -4,7 +4,7 @@
 #>
 param(
   [Parameter(Mandatory = $true)][ValidatePattern('^[a-z0-9_-]{1,32}$')][string]$Name,
-  [int]$RamMb = 2048,
+  [int]$RamMb = 3072,
   [string]$DataSize = '6G',
   [string]$Image = 'system-images;android-34;google_apis_playstore;x86_64'
 )
@@ -28,7 +28,8 @@ $set = @{
   'PlayStore.enabled' = 'yes'
   'hw.keyboard' = 'yes'
   'hw.gpu.enabled' = 'yes'
-  'hw.gpu.mode' = 'auto'
+  'hw.gpu.mode' = 'host'
+  'hw.cpu.ncore' = '4'
   'fastboot.forceColdBoot' = 'no'
 }
 foreach ($k in $set.Keys) {

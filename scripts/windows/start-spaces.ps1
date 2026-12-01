@@ -33,6 +33,10 @@ foreach ($n in $Names) {
   & $adb -s $serial shell svc power stayon true | Out-Null
   & $adb -s $serial shell settings put global stay_on_while_plugged_in 7 | Out-Null
   & $adb -s $serial shell dumpsys deviceidle disable | Out-Null
+  # Без анимаций интерфейс заметно отзывчивее, особенно через трансляцию на телефон.
+  foreach ($k in 'window_animation_scale', 'transition_animation_scale', 'animator_duration_scale') {
+    & $adb -s $serial shell settings put global $k 0 | Out-Null
+  }
   Write-Host "$n готово ($serial)"
   $port += 2
 }

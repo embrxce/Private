@@ -7,6 +7,7 @@ import { Adb, KEYCODES } from './adb.js';
 import { Store } from './store.js';
 import { loadVapidKeys, Pusher } from './push.js';
 import { Poller } from './poller.js';
+import { rawToJpeg } from './frame.js';
 
 const PKG_RE = /^[a-zA-Z][\w]*(\.[a-zA-Z_][\w]*)+$/;
 
@@ -65,8 +66,11 @@ export function createApp({ cfg, adb, store, pusher, poller }) {
   });
 
   api.get('/spaces/:id/screen', withSpace(async (space, req, res) => {
-    const png = await adb.screencap(space.serial);
-    res.set('Cache-Control', 'no-store').type('png').send(png);
+    const maxWidth = Math.min(Math.max(Number(req.query.w) || 540, 240), 1080);
+    const quality = Math.min(Math.max(Number(req.query.q) || 60, 30), 90);
+    const { jpeg, width, height } = await rawToJpeg(await adb.screencapRaw(space.serial), { maxWidth, quality });
+    // The phone maps taps back to device pixels with these headers.
+    res.set({ 'Cache-Control': 'no-store', 'X-Device-Width': String(width), 'X-Device-Height': String(height) }).type('jpeg').send(jpeg);
   }));
   api.post('/spaces/:id/tap', withSpace(async (space, req, res) => {
     await adb.tap(space.serial, num(req.body.x), num(req.body.y));
