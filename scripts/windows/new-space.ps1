@@ -4,7 +4,7 @@
 #>
 param(
   [Parameter(Mandatory = $true)][ValidatePattern('^[a-z0-9_-]{1,32}$')][string]$Name,
-  [int]$RamMb = 3072,
+  [int]$RamMb = 1536,
   [string]$DataSize = '6G',
   [string]$Image = 'system-images;android-34;google_apis_playstore;x86_64'
 )
@@ -34,7 +34,20 @@ $set = @{
   'hw.keyboard' = 'yes'
   'hw.gpu.enabled' = 'yes'
   'hw.gpu.mode' = 'host'
-  'hw.cpu.ncore' = '4'
+  'hw.cpu.ncore' = '2'
+  'hw.lcd.width' = '720'
+  'hw.lcd.height' = '1520'
+  'hw.lcd.density' = '280'
+  'hw.audioInput' = 'no'
+  'hw.audioOutput' = 'no'
+  'hw.camera.back' = 'none'
+  'hw.camera.front' = 'none'
+  'hw.gps' = 'no'
+  'hw.sensors.proximity' = 'no'
+  'hw.sensors.magnetic_field' = 'no'
+  'hw.sensors.orientation' = 'no'
+  'hw.sensors.temperature' = 'no'
+  'vm.heapSize' = '192'
   'fastboot.forceColdBoot' = 'no'
 }
 foreach ($k in $set.Keys) {
@@ -44,3 +57,4 @@ foreach ($k in $set.Keys) {
 }
 Set-Content -Path $ini -Value $cfg -Encoding ASCII
 Write-Host "Пространство '$Name' создано. Запуск: .\start-spaces.ps1 -Names $Name"
+Write-Host "После первого запуска облегчи его: .\slim-space.ps1 -Serial emulator-<порт>"
