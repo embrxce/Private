@@ -1,0 +1,6 @@
+node_modules/
+hub/data/
+hub/silo.config.json
+deploy/redroid/data/
+deploy/redroid/.env
+*.log
