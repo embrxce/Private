@@ -1,4 +1,4 @@
-<#
+﻿<#
   Создаёт новое пространство: эмулятор Android 14 с Google Play.
   Пример:  .\new-space.ps1 -Name silo2
 #>
