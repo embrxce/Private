@@ -17,7 +17,12 @@ if (-not (Test-Path $avdmanager)) { throw "Не найден avdmanager: $avdman
 $imgDir = Join-Path $sdk (($Image -split ';') -join '\')
 if (-not (Test-Path $imgDir)) { & $sdkmanager $Image }
 
-'no' | & $avdmanager create avd --name $Name --package $Image --device 'pixel_6' --force | Out-Null
+# avdmanager prints harmless warnings to stderr (e.g. about devices.xml);
+# in Windows PowerShell that would abort the script under 'Stop'.
+$ErrorActionPreference = 'Continue'
+'no' | & $avdmanager create avd --name $Name --package $Image --device 'pixel_6' --force 2>&1 | Out-Null
+$ErrorActionPreference = 'Stop'
+if ($LASTEXITCODE -ne 0) { throw "avdmanager завершился с кодом $LASTEXITCODE" }
 
 $avdHome = if ($env:ANDROID_AVD_HOME) { $env:ANDROID_AVD_HOME } else { Join-Path $env:USERPROFILE '.android\avd' }
 $ini = Join-Path $avdHome "$Name.avd\config.ini"
