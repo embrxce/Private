@@ -1,0 +1,17 @@
+{
+  "name": "silo-hub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Silo hub: reads notifications from Android spaces over adb, sends Web Push to phones, streams the space screen",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "web-push": "^3.6.7"
+  }
+}
